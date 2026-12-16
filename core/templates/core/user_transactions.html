@@ -1,0 +1,179 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}My Transactions · Bright Venturez{% endblock %}
+{% block wrap_class %}wrap--mid{% endblock %}
+{% block content %}
+<div class="page">
+
+  <!-- Wallet -->
+  <section class="hero hero--brand" aria-label="Wallet balance">
+    <p class="label-sm">Your Wallet Balance</p>
+    <div class="row between" style="align-items:flex-end">
+      <div class="balance"><span class="cur">₦</span><span class="num">{{ wallet.balance|floatformat:"2g" }}</span></div>
+      <a class="btn btn--light btn--sm" href="{% url 'core:fund_wallet' %}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Fund Wallet</a>
+    </div>
+  </section>
+
+  <!-- Search / date filter (uses the existing ?q, ?start_date, ?end_date params) -->
+  <form method="get" class="card card--flat" role="search" aria-label="Search transactions">
+    <div class="tx-filter">
+      <div class="field span-2">
+        <label for="q">Search</label>
+        <input type="search" id="q" name="q" value="{{ query|default:'' }}" placeholder="Reference, type or status">
+      </div>
+      <div class="field">
+        <label for="start_date">From</label>
+        <input type="date" id="start_date" name="start_date" value="{{ start_date|default_if_none:'' }}">
+      </div>
+      <div class="field">
+        <label for="end_date">To</label>
+        <input type="date" id="end_date" name="end_date" value="{{ end_date|default_if_none:'' }}">
+      </div>
+    </div>
+    <div class="row" style="margin-top:var(--s-4)">
+      <button type="submit" class="btn primary btn--sm"><svg class="i i--sm" aria-hidden="true"><use href="#i-search"/></svg>Search</button>
+      {% if query or start_date or end_date %}<a class="btn ghost btn--sm" href="{% url 'core:user_transactions' %}">Clear</a>{% endif %}
+      <a class="btn ghost btn--sm" style="margin-left:auto" href="?export=csv&q={{ query|default:''|urlencode }}&start_date={{ start_date|default_if_none:''|urlencode }}&end_date={{ end_date|default_if_none:''|urlencode }}"><svg class="i i--sm" aria-hidden="true"><use href="#i-download"/></svg>Export CSV</a>
+    </div>
+  </form>
+
+  <!-- Type filter -->
+  <div class="pills" role="tablist" aria-label="Filter by type">
+    <button type="button" class="filter-tab active" data-filter="all" role="tab" aria-selected="true">All</button>
+    <button type="button" class="filter-tab" data-filter="wallet_fund" role="tab" aria-selected="false">Wallet</button>
+    <button type="button" class="filter-tab" data-filter="airtime" role="tab" aria-selected="false">Airtime</button>
+    <button type="button" class="filter-tab" data-filter="data" role="tab" aria-selected="false">Data</button>
+    <button type="button" class="filter-tab" data-filter="bills" role="tab" aria-selected="false">Bills</button>
+  </div>
+
+  <!-- List -->
+  <section class="card" aria-label="Transactions">
+    {% if transactions %}
+      <ul class="list" id="txList">
+        {% for tx in transactions %}
+          {% with s=tx.status|lower %}
+          <li class="tx-item" data-type="{{ tx.transaction_type|lower }}">
+            <button type="button" class="tx-row tx-card"
+                    data-ref="{{ tx.reference }}"
+                    data-type-label="{% if tx.transaction_type == 'wallet_fund' %}Wallet Funding{% else %}{{ tx.transaction_type|title }}{% endif %}"
+                    data-amount="₦{{ tx.amount }}"
+                    data-status="{{ tx.status|title }}"
+                    data-date="{{ tx.created_at|date:'F j, Y - H:i A' }}">
+              <span class="tile-ico tx-icon {% if s == 'success' %}tile-ico--green{% elif s == 'failed' %}tile-ico--rose{% elif s == 'pending' %}tile-ico--warm{% endif %}">
+                <svg class="i" aria-hidden="true"><use href="#{% if tx.transaction_type == 'airtime' %}i-phone{% elif tx.transaction_type == 'data' %}i-signal{% elif tx.transaction_type == 'wallet_fund' %}i-wallet{% else %}i-bolt{% endif %}"/></svg>
+              </span>
+              <span class="list__main">
+                <span class="list__title" style="display:block">{% if tx.transaction_type == 'wallet_fund' %}Wallet Funding{% else %}{{ tx.transaction_type|title }}{% endif %}</span>
+                <span class="list__meta" style="display:block">Ref: {{ tx.reference }}</span>
+                {% if tx.network %}
+                  <img class="net-logo" src="{% static 'networks/' %}{{ tx.network|lower }}.png" alt="{{ tx.network }}" onerror="this.style.display='none'">
+                {% endif %}
+              </span>
+              <span class="list__end">
+                <span class="amount tx-amount" style="display:block">₦ {{ tx.amount }}</span>
+                {% if s == "success" %}
+                  <span class="badge badge--success success">Successful</span>
+                {% elif s == "failed" %}
+                  <span class="badge badge--failed failed">Failed</span>
+                {% elif s == "refunded" %}
+                  <span class="badge badge--info">Refunded</span>
+                {% else %}
+                  <span class="badge badge--pending pending">Pending</span>
+                {% endif %}
+              </span>
+            </button>
+          </li>
+          {% endwith %}
+        {% endfor %}
+      </ul>
+      <div class="empty" id="txEmpty" hidden>
+        <span class="tile-ico"><svg class="i i--lg" aria-hidden="true"><use href="#i-search"/></svg></span>
+        <p>No transactions of this type on this page.</p>
+      </div>
+
+      {% if transactions.has_other_pages %}
+      <nav class="pager" aria-label="Pagination">
+        {% if transactions.has_previous %}
+          <a class="btn ghost btn--sm" href="?page={{ transactions.previous_page_number }}&q={{ query|default:''|urlencode }}&start_date={{ start_date|default_if_none:''|urlencode }}&end_date={{ end_date|default_if_none:''|urlencode }}"><svg class="i i--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>Previous</a>
+        {% endif %}
+        <span>Page {{ transactions.number }} of {{ transactions.paginator.num_pages }}</span>
+        {% if transactions.has_next %}
+          <a class="btn ghost btn--sm" href="?page={{ transactions.next_page_number }}&q={{ query|default:''|urlencode }}&start_date={{ start_date|default_if_none:''|urlencode }}&end_date={{ end_date|default_if_none:''|urlencode }}">Next<svg class="i i--sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        {% endif %}
+      </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty">
+        <span class="tile-ico"><svg class="i i--lg" aria-hidden="true"><use href="#i-receipt"/></svg></span>
+        <p>No transactions yet.</p>
+        <a class="btn primary btn--sm" href="{% url 'core:buy_data' %}">Buy data</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<!-- Details sheet -->
+<div id="txModal" class="modal-custom" role="dialog" aria-modal="true" aria-labelledby="m_type">
+  <div class="modal-card" id="txModalCard">
+    <p class="eyebrow" style="margin-bottom:4px">Transaction</p>
+    <h3 id="m_type" style="margin-bottom:2px"></h3>
+    <div class="balance" style="font-size:2rem" id="m_amount"></div>
+    <div class="detail-rows">
+      <div><span class="k">Status</span><span class="v" id="m_status"></span></div>
+      <div><span class="k">Date</span><span class="v" id="m_date"></span></div>
+      <div><span class="k">Reference</span><span class="v" id="m_ref"></span></div>
+    </div>
+    <button type="button" class="btn primary btn--block" id="txClose">Close</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var modal = document.getElementById("txModal");
+  var lastFocus = null;
+
+  function openModal(ref, type, amount, status, date) {
+    document.getElementById("m_ref").innerText = ref;
+    document.getElementById("m_type").innerText = type;
+    document.getElementById("m_amount").innerText = amount;
+    document.getElementById("m_status").innerText = status;
+    document.getElementById("m_date").innerText = date;
+    lastFocus = document.activeElement;
+    modal.style.display = "flex";
+    document.getElementById("txClose").focus();
+  }
+  function closeModal() {
+    modal.style.display = "none";
+    if (lastFocus) lastFocus.focus();
+  }
+
+  document.querySelectorAll(".tx-row").forEach(function (row) {
+    row.addEventListener("click", function () {
+      var d = row.dataset;
+      openModal(d.ref, d.typeLabel, d.amount, d.status, d.date);
+    });
+  });
+  modal.addEventListener("click", closeModal);
+  document.getElementById("txModalCard").addEventListener("click", function (e) { e.stopPropagation(); });
+  document.getElementById("txClose").addEventListener("click", closeModal);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && modal.style.display === "flex") closeModal(); });
+
+  /* Type filter tabs (filters the rows on this page) */
+  var tabs = document.querySelectorAll(".filter-tab");
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      var type = tab.dataset.filter, shown = 0;
+      tabs.forEach(function (t) { t.classList.remove("active"); t.setAttribute("aria-selected", "false"); });
+      tab.classList.add("active"); tab.setAttribute("aria-selected", "true");
+      document.querySelectorAll(".tx-item").forEach(function (item) {
+        var show = type === "all" || item.dataset.type === type;
+        item.style.display = show ? "" : "none";
+        if (show) shown++;
+      });
+      var empty = document.getElementById("txEmpty");
+      if (empty) empty.hidden = shown !== 0;
+    });
+  });
+})();
+</script>
+{% endblock %}

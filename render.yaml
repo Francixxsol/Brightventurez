@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: brightventurez
+    env: python
+    region: oregon
+    plan: free
+    branch: main
+    buildCommand: |
+      pip install -r requirements.txt
+      python manage.py collectstatic --noinput
+    startCommand: gunicorn brightventurez.wsgi:application --bind 0.0.0.0:$PORT
+    # Secrets are entered in the Render dashboard (sync: false) - never commit real values here.
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      - key: DEBUG
+        value: "False"
+      - key: SITE_URL
+        value: "https://brightventurez.com.ng"
+      - key: ALLOWED_HOSTS
+        value: "brightventurez.com.ng,www.brightventurez.com.ng"
+      - key: DATABASE_URL
+        sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: VTU_API_KEY
+        sync: false

@@ -1,0 +1,46 @@
+{% extends "core/base.html" %}
+{% block title %}Our Services · Bright Venturez{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="page-head">
+    <p class="eyebrow">What we offer</p>
+    <h2>Our Services</h2>
+    <p>
+      Our services are designed to be fast, secure and intuitive.
+      Bright Venturez blends simplicity with power.
+    </p>
+  </div>
+
+  <div class="grid grid--3">
+    <div class="card card--interactive feature">
+      <span class="tile-ico"><svg class="i i--lg" aria-hidden="true"><use href="#i-signal"/></svg></span>
+      <h3>Buy Data, Buy Data Vouchers</h3>
+      <p>SME, Corporate, Gifting, Direct</p>
+    </div>
+    <div class="card card--interactive feature">
+      <span class="tile-ico tile-ico--warm"><svg class="i i--lg" aria-hidden="true"><use href="#i-phone"/></svg></span>
+      <h3>Buy Airtime</h3>
+      <p>Top up any network in a few taps.</p>
+    </div>
+    <div class="card card--interactive feature">
+      <span class="tile-ico tile-ico--green"><svg class="i i--lg" aria-hidden="true"><use href="#i-cash"/></svg></span>
+      <h3>Sell Data</h3>
+      <p>Turn unused data into cash — coming soon.</p>
+    </div>
+    <div class="card card--interactive feature">
+      <span class="tile-ico tile-ico--rose"><svg class="i i--lg" aria-hidden="true"><use href="#i-wallet"/></svg></span>
+      <h3>Secure Wallet Funding</h3>
+      <p>Fund your wallet securely through Paystack.</p>
+    </div>
+    <div class="card card--interactive feature">
+      <span class="tile-ico"><svg class="i i--lg" aria-hidden="true"><use href="#i-receipt"/></svg></span>
+      <h3>Transaction Tracking</h3>
+      <p>See every purchase and funding in one place.</p>
+    </div>
+  </div>
+
+  <div class="row center" style="margin-top:var(--s-2)">
+    <a class="btn primary btn--lg" href="{% url 'core:plans' %}">See plans &amp; prices <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+  </div>
+</div>
+{% endblock %}

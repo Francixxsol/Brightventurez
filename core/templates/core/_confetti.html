@@ -1,0 +1,51 @@
+<canvas id="confetti-canvas" aria-hidden="true"></canvas>
+<script>
+// Celebration burst (runs ~3 seconds, then stops; skipped for reduced-motion users)
+function launchConfetti(){
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const canvas = document.getElementById("confetti-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const palette = ["#5b5ee8", "#8a6cf0", "#ffb05c", "#3ddc97", "#ff7b72", "#7f84f6"];
+  const confettiCount = 150;
+  const confetti = [];
+
+  for(let i=0; i<confettiCount; i++){
+    confetti.push({
+      x: Math.random()*canvas.width,
+      y: Math.random()*canvas.height - canvas.height,
+      r: Math.random()*6 + 4,
+      d: Math.random()*confettiCount,
+      color: palette[Math.floor(Math.random()*palette.length)],
+      tilt: Math.random()*10 - 10
+    });
+  }
+
+  let angle = 0;
+  let running = true;
+  function draw(){
+    if(!running) return;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    confetti.forEach(f => {
+      ctx.beginPath();
+      ctx.lineWidth = f.r/2;
+      ctx.strokeStyle = f.color;
+      ctx.moveTo(f.x + f.tilt, f.y);
+      ctx.lineTo(f.x + f.tilt + f.r/2, f.y + f.tilt + f.r);
+      ctx.stroke();
+
+      f.y += Math.cos(angle + f.d) + 3 + f.r/2;
+      f.x += Math.sin(angle);
+      if(f.y > canvas.height){ f.y = -10; f.x = Math.random()*canvas.width; }
+    });
+    angle += 0.01;
+    requestAnimationFrame(draw);
+  }
+  draw();
+  // Stop after 5 seconds
+  setTimeout(()=> { running = false; ctx.clearRect(0,0,canvas.width,canvas.height); }, 3000);
+}
+</script>

@@ -1,0 +1,49 @@
+{% extends "core/base.html" %}
+{% block title %}Voucher · Bright Venturez{% endblock %}
+{% block wrap_class %}wrap--narrow{% endblock %}
+{% block content %}
+<div class="page detail-wrap">
+  <a class="back-link" href="{% url 'core:data_vault' %}"><svg class="i i--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>My Data Vault</a>
+
+  <section class="card detail-panel">
+    <div class="row between" style="gap:var(--s-2)">
+      <h2 class="mb-0" style="font-size:var(--fs-xl)">{{ voucher.network }} · {{ voucher.plan_name }}</h2>
+      <span class="status-v">{{ voucher.get_status_display }}</span>
+    </div>
+
+    <p class="voucher-code code code-big" id="voucherCode" style="margin-top:var(--s-4)">{{ voucher.code }}</p>
+
+    <div class="row" style="margin-bottom:var(--s-4)">
+      <button type="button" class="btn primary btn--sm" onclick="copyVoucherCode()"><svg class="i i--sm" aria-hidden="true"><use href="#i-copy"/></svg>Copy voucher code</button>
+      <button type="button" class="btn ghost btn--sm" onclick="shareVoucher()"><svg class="i i--sm" aria-hidden="true"><use href="#i-share"/></svg>Share voucher</button>
+      {% if voucher.status == "AVAILABLE" %}<a class="btn btn--soft btn--sm" href="{% url 'core:redeem_voucher' %}?code={{ voucher.code }}">Redeem it myself <svg class="i i--sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>{% endif %}
+    </div>
+
+    <div class="detail-rows">
+      <div><span class="k">Status</span><span class="v">{{ voucher.get_status_display }}</span></div>
+      <div><span class="k">Price paid</span><span class="v">₦{{ voucher.amount_paid }}</span></div>
+      <div><span class="k">Validity</span><span class="v">{{ voucher.duration|default:"Starts when data is delivered" }}</span></div>
+      <div><span class="k">Guest redemption PIN</span><span class="v">{% if voucher.pin_changed %}Custom PIN (the PIN you set){% else %}2099 (default){% endif %}</span></div>
+      {% if voucher.recipient_phone %}<div><span class="k">Recipient</span><span class="v">{{ voucher.recipient_phone }}</span></div>{% endif %}
+      {% if voucher.redeemed_at %}<div><span class="k">Redeemed</span><span class="v">{{ voucher.redeemed_at|date:"d M Y, H:i" }}</span></div>{% endif %}
+    </div>
+
+    {% if voucher.status == "AVAILABLE" %}
+      <hr>
+      <h3 style="font-size:var(--fs-lg)">Change guest redemption PIN</h3>
+      <form method="post">{% csrf_token %}
+        <div class="field">
+          <label for="new_pin" class="sr-only">New 4-digit PIN</label>
+          <input id="new_pin" name="new_pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Enter new 4-digit PIN" required>
+        </div>
+        <button type="submit" class="btn primary btn--block">Update PIN</button>
+      </form>
+      <p class="note" style="margin-top:var(--s-3)">Share the voucher code and PIN with the recipient. Registered users can redeem while logged in without the guest PIN.</p>
+    {% endif %}
+  </section>
+</div>
+<script>
+function copyVoucherCode(){navigator.clipboard.writeText(document.getElementById('voucherCode').innerText).then(()=>{ if(window.bvToast){bvToast('Voucher code copied.');}else{alert('Voucher code copied.');} });}
+function shareVoucher(){let pin={% if voucher.pin_changed %}prompt('Enter the custom PIN you set so it can be included in the share message:')||''{% else %}'2099'{% endif %};let message='BrightVenturez Data Voucher\nCode: {{ voucher.code }}\nPIN: '+pin+'\nRedeem: '+window.location.origin+'{% url "core:redeem_voucher" %}\nPlan: {{ voucher.network }} {{ voucher.plan_name }}';if(navigator.share){navigator.share({title:'BrightVenturez Data Voucher',text:message}).catch(()=>{});}else{navigator.clipboard.writeText(message).then(()=>{ if(window.bvToast){bvToast('Voucher details copied.');}else{alert('Voucher details copied.');} });}}
+</script>
+{% endblock %}

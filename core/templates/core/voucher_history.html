@@ -1,0 +1,32 @@
+{% extends "core/base.html" %}
+{% block title %}Redemption History · Bright Venturez{% endblock %}
+{% block content %}
+<div class="page hist-wrap">
+  <a class="back-link" href="{% url 'core:data_vault' %}"><svg class="i i--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>My Data Vault</a>
+  <section class="card hist-panel">
+    <div class="page-head" style="margin-bottom:var(--s-4)">
+      <h2>Redemption History</h2>
+      <p class="muted-v">Vouchers you bought that have been redeemed (by you or anyone you shared them with).</p>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Code</th><th>Plan</th><th>Status</th><th>Recipient</th><th>Redeemed</th><th>Batch</th></tr></thead>
+        <tbody>
+          {% for v in vouchers %}
+            <tr>
+              <td><a href="{% url 'core:voucher_detail' v.id %}">{{ v.code }}</a></td>
+              <td>{{ v.network }} {{ v.plan_name }}</td>
+              <td><span class="status-v">{{ v.get_status_display }}</span></td>
+              <td>{{ v.recipient_phone|default:"—" }}</td>
+              <td>{% if v.redeemed_at %}{{ v.redeemed_at|date:"d M Y, H:i" }}{% else %}—{% endif %}</td>
+              <td class="muted-v">{{ v.batch.reference }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="muted-v" style="text-align:center;padding:var(--s-8) 0">No vouchers have been redeemed yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

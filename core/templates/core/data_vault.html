@@ -1,0 +1,75 @@
+{% extends "core/base.html" %}
+{% block title %}Data Vault · Bright Venturez{% endblock %}
+{% block content %}
+<div class="page vault-wrap">
+
+  <section class="hero hero--brand vault-head">
+    <div class="row between" style="gap:var(--s-4)">
+      <div>
+        <p class="label-sm">Data Vault</p>
+        <h2 style="color:#fff;margin:2px 0 var(--s-2)">My Data Vault</h2>
+        <p class="mb-0">Buy data now. Store it. Redeem whenever you need it.</p>
+      </div>
+      <div class="row" style="gap:var(--s-2)">
+        <a class="btn btn--light vault-btn" href="{% url 'core:voucher_buy' %}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Buy Data Voucher</a>
+        <a class="btn btn--glass vault-btn" href="{% url 'core:voucher_history' %}">Redemption History</a>
+        <a class="btn btn--glass vault-btn" href="{% url 'core:redeem_voucher' %}">Redeem</a>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="vouchers-title" class="stack">
+    <h3 id="vouchers-title" class="mb-0">My Vouchers</h3>
+    <div class="voucher-grid">
+      {% for v in vouchers %}
+        <article class="voucher-card card--interactive">
+          <div class="row between" style="gap:var(--s-2)">
+            <h3>{{ v.network }} · {{ v.plan_name }}</h3>
+            <span class="status-v">{{ v.get_status_display }}</span>
+          </div>
+          <p><span class="voucher-code">{{ v.code }}</span></p>
+          <p class="muted-v">₦{{ v.amount_paid }} · {{ v.duration|default:"Validity starts after delivery" }}</p>
+          {% if v.recipient_phone %}<p class="muted-v">Recipient: {{ v.recipient_phone }}</p>{% endif %}
+          <p class="muted-v">Purchased {{ v.purchased_at|date:"d M Y, H:i" }}</p>
+          <a href="{% url 'core:voucher_detail' v.id %}" class="row" style="gap:4px">View voucher details <svg class="i i--sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        </article>
+      {% empty %}
+        <div class="voucher-card" style="grid-column:1/-1">
+          <div class="empty">
+            <span class="tile-ico"><svg class="i i--lg" aria-hidden="true"><use href="#i-gift"/></svg></span>
+            <p>Your Data Vault is empty.</p>
+            <a class="btn primary btn--sm" href="{% url 'core:voucher_buy' %}">Buy your first voucher</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section aria-labelledby="batches-title" class="stack">
+    <h3 id="batches-title" class="mb-0">Purchase Batches</h3>
+    {% for batch in batches %}
+      <article class="voucher-card">
+        <h3>{{ batch.network }} · {{ batch.plan_name }}</h3>
+        <p class="muted-v">{{ batch.quantity }} vouchers · ₦{{ batch.total_amount }} · {{ batch.reference }}</p>
+        <div class="muted-v batch-codes">
+          {% for v in batch.vouchers.all %}
+            <div>{{ v.code }} — {{ v.get_status_display }}{% if v.recipient_phone %} — {{ v.recipient_phone }}{% endif %} <a href="{% url 'core:voucher_detail' v.id %}">Details</a></div>
+          {% endfor %}
+        </div>
+        <div class="row">
+          <button type="button" class="btn primary btn--sm vault-btn" onclick="copyBatch('{{ batch.reference }}')"><svg class="i i--sm" aria-hidden="true"><use href="#i-copy"/></svg>Copy all voucher codes</button>
+          <a class="btn ghost btn--sm vault-btn" href="{% url 'core:voucher_batch_csv' batch.reference %}"><svg class="i i--sm" aria-hidden="true"><use href="#i-download"/></svg>Download CSV</a>
+        </div>
+        <textarea id="batch-{{ batch.reference }}" class="visually-offscreen" tabindex="-1" aria-hidden="true">{% for v in batch.vouchers.all %}{{ v.code }} | PIN: {% if v.pin_changed %}CUSTOM{% else %}2099{% endif %} | {{ v.network }} {{ v.plan_name }}&#10;{% endfor %}</textarea>
+      </article>
+    {% empty %}
+      <p class="muted-v">No purchase batches yet.</p>
+    {% endfor %}
+  </section>
+</div>
+
+<script>function copyBatch(ref){const el=document.getElementById('batch-'+ref);navigator.clipboard.writeText(el.value).then(()=>{ if(window.bvToast){bvToast('Voucher codes copied. Add any custom PINs before sharing.');}else{alert('Voucher codes copied. Add any custom PINs before sharing.');} });}</script>
+{% include "core/_confetti.html" %}
+{% for m in messages %}{% if m.level_tag == "success" %}<span class="vault-success" hidden></span>{% endif %}{% endfor %}
+<script>document.addEventListener("DOMContentLoaded",()=>{ if(document.querySelector(".vault-success")) launchConfetti(); });</script>
+{% endblock %}

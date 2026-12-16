@@ -1,0 +1,149 @@
+{% extends "core/base.html" %}
+{% block title %}Buy Data Voucher · Bright Venturez{% endblock %}
+{% block wrap_class %}wrap--narrow{% endblock %}
+{% block content %}
+<div class="page buy-wrap">
+  <a class="back-link" href="{% url 'core:data_vault' %}"><svg class="i i--sm" aria-hidden="true"><use href="#i-arrow-left"/></svg>My Data Vault</a>
+  <section class="card buy-panel">
+    <div class="page-head" style="margin-bottom:var(--s-4)">
+      <h2>Buy Data Voucher</h2>
+      <p class="hint" style="font-size:var(--fs-sm)">Pick a network and plan exactly like Buy Data. Your wallet is charged now, the voucher is stored in your Data Vault, and data is only sent when it is redeemed.</p>
+    </div>
+
+    <div class="wallet-strip wallet">
+      <span>Wallet Balance</span>
+      <strong>&#8358; {{ wallet.balance|floatformat:"2g" }}</strong>
+    </div>
+
+    <form method="post" id="voucherForm" action="{% url 'core:voucher_buy' %}" data-balance="{{ wallet.balance|stringformat:'f' }}">{% csrf_token %}
+      <input type="hidden" name="request_key" value="{{ request_key }}">
+
+      <div class="field">
+        <label for="network">Select Network</label>
+        <div class="net-picker" data-net-picker="network" hidden></div>
+        <select name="network" id="network" required>
+            <option value="">-- Select Network --</option>
+            <option value="MTN">MTN</option>
+            <option value="GLO">GLO</option>
+            <option value="9MOBILE">9MOBILE</option>
+            <option value="AIRTEL">AIRTEL</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="data_type">Select Data Type</label>
+        <select name="data_type" id="data_type" required>
+            <option value="">-- Select Data Type --</option>
+            <option value="SME">SME</option>
+            <option value="CG">Corporate</option>
+            <option value="SPECIAL">Special Plan</option>
+            <option value="GIFTING">Gifting</option>
+            <option value="CG_LITE">Corporate Lite</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="plan_id">Select Plan</label>
+        <select name="plan_id" id="plan_id" required>
+            <option value="">-- Select Plan --</option>
+        </select>
+        <div id="plan-info" aria-live="polite"></div>
+      </div>
+
+      <div class="field">
+        <label for="quantity">How many vouchers? (1–100)</label>
+        <input type="number" inputmode="numeric" name="quantity" id="quantity" value="{{ state.quantity }}" min="1" max="100" required>
+        <div class="amount-chips" id="qtyChips" aria-label="Quick quantities"></div>
+        <p class="field-hint">Buying for family, friends or a team? Choose a bigger quantity. Each voucher gets its own code and PIN.</p>
+      </div>
+
+      <div class="total total-row"><span>Total</span><strong>&#8358;<span id="total">0.00</span></strong></div>
+      <p class="alert warning" id="lowBalance" role="alert" hidden style="margin-top:var(--s-3)">
+        Your wallet balance is lower than this total. <a href="{% url 'core:fund_wallet' %}">Fund your wallet</a> first.
+      </p>
+      <p class="hint" style="font-size:var(--fs-sm)">Every voucher starts with guest PIN <strong>2099</strong>. You can change each voucher's PIN later.</p>
+      <button type="submit" id="voucherBtn" class="btn primary btn--lg btn--block">Purchase Vouchers</button>
+    </form>
+  </section>
+</div>
+
+{{ state|json_script:"voucher-state" }}
+<script>
+(function () {
+  const form = document.getElementById("voucherForm");
+  const network = document.getElementById("network");
+  const dataType = document.getElementById("data_type");
+  const planSelect = document.getElementById("plan_id");
+  const qty = document.getElementById("quantity");
+  const totalEl = document.getElementById("total");
+  const lowBalance = document.getElementById("lowBalance");
+  const btn = document.getElementById("voucherBtn");
+  const balance = parseFloat(form.dataset.balance) || 0;
+  const state = JSON.parse(document.getElementById("voucher-state").textContent);
+
+  function money(n) { return n.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  function calc() {
+    const opt = planSelect.selectedOptions[0];
+    const price = opt ? Number(opt.dataset.price || 0) : 0;
+    const n = Math.min(100, Math.max(0, parseInt(qty.value, 10) || 0));
+    const total = price * n;
+    totalEl.textContent = money(total);
+    lowBalance.hidden = !(price > 0 && total > balance);
+  }
+
+  function setPlans(html) { planSelect.innerHTML = html; calc(); }
+
+  function loadPlans(preselect) {
+    if (!network.value || !dataType.value) { setPlans('<option value="">-- Select Plan --</option>'); return; }
+    setPlans('<option value="">Loading plans...</option>');
+    fetch("{% url 'core:get_plans' %}?network=" + encodeURIComponent(network.value) + "&data_type=" + encodeURIComponent(dataType.value), { credentials: "same-origin" })
+      .then(function (res) { if (!res.ok) throw new Error("bad response"); return res.json(); })
+      .then(function (data) {
+        planSelect.innerHTML = "";
+        const first = document.createElement("option");
+        first.value = ""; first.textContent = data.plans.length ? "-- Select Plan --" : "No plans available";
+        planSelect.appendChild(first);
+        data.plans.forEach(function (p) {
+          const opt = document.createElement("option");
+          opt.value = p.id;
+          opt.dataset.price = p.my_price;
+          opt.textContent = p.plan_name + " (" + (p.duration || "") + ") - ₦ " + p.my_price;
+          planSelect.appendChild(opt);
+        });
+        if (preselect) planSelect.value = String(preselect);
+        calc();
+      })
+      .catch(function () { setPlans('<option value="">Couldn\'t load plans. Try again.</option>'); });
+  }
+
+  network.addEventListener("change", function () { loadPlans(); });
+  dataType.addEventListener("change", function () { loadPlans(); });
+  planSelect.addEventListener("change", calc);
+  qty.addEventListener("input", calc);
+
+  // quick quantities
+  const chips = document.getElementById("qtyChips");
+  [1, 5, 10, 20, 50, 100].forEach(function (n) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = "× " + n;
+    b.addEventListener("click", function () { qty.value = n; calc(); });
+    chips.appendChild(b);
+  });
+
+  // one click = one purchase (the server also guards against double submits)
+  form.addEventListener("submit", function () {
+    btn.disabled = true; btn.textContent = "Processing...";
+  });
+
+  // restore the previous choices after a validation error
+  if (state.network) {
+    network.value = state.network;
+    network.dispatchEvent(new Event("change", { bubbles: true }));   // keeps the network buttons in sync
+  }
+  if (state.data_type) dataType.value = state.data_type;
+  if (state.network && state.data_type) loadPlans(state.plan_id);
+  calc();
+})();
+</script>
+{% endblock %}

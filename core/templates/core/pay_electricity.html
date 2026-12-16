@@ -1,0 +1,19 @@
+{% extends "core/base.html" %}
+{% block title %}Pay Electricity · Bright Venturez{% endblock %}
+{% block wrap_class %}wrap--narrow{% endblock %}
+{% block content %}
+<div class="page">
+  <section class="card form-card">
+    <div class="text-center" style="margin-bottom:var(--s-5)">
+      <span class="tile-ico tile-ico--warm" style="margin:0 auto var(--s-3);width:56px;height:56px;border-radius:var(--r-lg)"><svg class="i i--lg" aria-hidden="true"><use href="#i-bolt"/></svg></span>
+      <h2>Pay Electricity</h2>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <div class="field"><label for="meter">Meter number</label><input type="text" id="meter" name="meter" placeholder="Meter number" inputmode="numeric" required></div>
+      <div class="field"><label for="amount">Amount (₦)</label><input type="number" id="amount" name="amount" placeholder="Amount (₦)" inputmode="numeric" required></div>
+      <button class="btn primary btn--lg btn--block" type="submit">Pay Electricity</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

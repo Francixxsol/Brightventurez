@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+{% block title %}Sell Data · Bright Venturez{% endblock %}
+{% block wrap_class %}wrap--mid{% endblock %}
+{% block content %}
+<div class="page">
+  <section class="hero hero--brand text-center" style="padding:var(--s-10) var(--s-5)">
+    <span class="badge badge--plain" style="background:rgba(255,255,255,.2);color:#fff;margin-bottom:var(--s-4)">Coming soon</span>
+    <h1 style="font-size:var(--fs-2xl)">Sell Your Data – Coming Soon!</h1>
+    <p style="max-width:52ch;margin:0 auto var(--s-6)">We're excited to announce that in the upcoming beta phase, you'll be able to sell your unused data directly on Bright Venturez. Stay tuned for exclusive access and early rewards.</p>
+    <a href="{% url 'core:dashboard' %}" class="btn btn--light btn--lg"><svg class="i" aria-hidden="true"><use href="#i-arrow-left"/></svg> Back to Dashboard</a>
+  </section>
+</div>
+{% endblock %}

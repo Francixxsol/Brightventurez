@@ -1,0 +1,26 @@
+{% extends "core/base.html" %}
+{% block title %}Login · Bright Venturez{% endblock %}
+{% block wrap_class %}wrap--narrow{% endblock %}
+{% block content %}
+<div class="page">
+  <section class="card form-card">
+    <h2>Login</h2>
+    {% if form.errors %}
+      <div class="alert error" role="alert" style="margin-bottom:var(--s-4)"><svg class="i alert__ico" aria-hidden="true"><use href="#i-alert"/></svg><span class="alert__body">Invalid username or password. Please try again.</span></div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="field">
+        {{ form.username.label_tag }}
+        {{ form.username }}
+      </div>
+      <div class="field">
+        {{ form.password.label_tag }}
+        {{ form.password }}
+      </div>
+      <button class="btn primary btn--lg btn--block" type="submit">Login</button>
+    </form>
+    <p class="form-foot">Don't have an account? <a href="{% url 'core:register' %}">Register here</a>.</p>
+  </section>
+</div>
+{% endblock %}

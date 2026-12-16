@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}
+{% block title %}My Transactions · Bright Venturez{% endblock %}
+{% block wrap_class %}wrap--mid{% endblock %}
+{% block content %}
+<div class="page">
+  <section class="card">
+    <div class="card-title"><h2>My Transactions</h2></div>
+    <ul class="list">
+      {% for tx in transactions %}
+        <li class="history-item">
+          <div class="list__main">
+            <div class="list__title">{{ tx.trans_type }}</div>
+            <div class="list__meta">{{ tx.created_at }}</div>
+          </div>
+          <div class="list__end"><div class="amount">₦{{ tx.amount }}</div><span class="badge badge--info">{{ tx.status }}</span></div>
+        </li>
+      {% empty %}
+        <li><div class="empty" style="width:100%"><p>No transactions yet.</p></div></li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

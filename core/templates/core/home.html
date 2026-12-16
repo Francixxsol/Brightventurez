@@ -1,0 +1,98 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="page">
+
+  <!-- Hero -->
+  <section class="landing-hero" aria-labelledby="hero-title">
+    <img src="https://i.postimg.cc/3xNLBVgs/Add-Text-03-02-11-14-01.png" alt="Bright Venturez logo" class="logo responsive-logo pulse-logo" width="92" height="92" onerror="this.style.display='none'">
+    <p class="eyebrow">Data · Airtime · Vouchers</p>
+    <h1 id="hero-title">Cheaper Data. Faster VTU. <span class="grad">Data Transformed into Cash.</span></h1>
+    <p class="sub">
+      Buy data and airtime
+      Your digital life, simplified.
+    </p>
+    <div class="hero-cta">
+      {% if request.user.is_authenticated %}
+        <a class="btn primary btn--lg" href="{% url 'core:dashboard' %}">Go to Dashboard <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        <a class="btn ghost btn--lg" href="{% url 'core:buy_data' %}">Buy Data</a>
+      {% else %}
+        <a class="btn primary btn--lg" href="{% url 'core:register' %}">Get Started <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        <a class="btn ghost btn--lg" href="{% url 'core:buy_data' %}">Buy Data</a>
+      {% endif %}
+    </div>
+    <div class="trust" role="list">
+      <span role="listitem"><svg class="i i--sm" aria-hidden="true"><use href="#i-bolt"/></svg>Fast delivery</span>
+      <span role="listitem"><svg class="i i--sm" aria-hidden="true"><use href="#i-shield"/></svg>Secure wallet funding</span>
+      <span role="listitem"><svg class="i i--sm" aria-hidden="true"><use href="#i-check-circle"/></svg>Clear, honest pricing</span>
+    </div>
+  </section>
+
+  <!-- What you can do -->
+  <section aria-labelledby="what-title" class="stack">
+    <div class="page-head text-center">
+      <p class="eyebrow">Everything in one wallet</p>
+      <h2 id="what-title">Built for how you actually top up</h2>
+    </div>
+    <div class="grid grid--3">
+      <a class="card card--interactive feature reveal" href="{% url 'core:buy_data' %}" style="color:inherit;text-decoration:none">
+        <span class="tile-ico"><svg class="i i--lg" aria-hidden="true"><use href="#i-signal"/></svg></span>
+        <h3>Cheaper data</h3>
+        <p>SME, Corporate and Special plans on every major network, at prices you can see up front.</p>
+      </a>
+      <a class="card card--interactive feature reveal" href="{% url 'core:buy_airtime' %}" style="color:inherit;text-decoration:none">
+        <span class="tile-ico tile-ico--warm"><svg class="i i--lg" aria-hidden="true"><use href="#i-phone"/></svg></span>
+        <h3>Faster VTU</h3>
+        <p>Top up airtime in a few taps. Pick the network, enter the amount, done.</p>
+      </a>
+      <a class="card card--interactive feature reveal" href="{% url 'core:data_vault' %}" style="color:inherit;text-decoration:none">
+        <span class="tile-ico tile-ico--green"><svg class="i i--lg" aria-hidden="true"><use href="#i-gift"/></svg></span>
+        <h3>Data Vault</h3>
+        <p>Buy data now, store it as a voucher, and redeem or share it whenever you need it.</p>
+      </a>
+    </div>
+  </section>
+
+  <!-- Brand voice -->
+  <section class="card reveal" aria-label="Why Bright Venturez">
+    <div class="grid grid--2">
+      <p class="quote-card mb-0">From bytes to bucks, from airtime to vibes. Bright Venturez fuels your digital soul with every click, every tap, every sigh of the network, every giggle of your wallet.</p>
+      <p class="quote-card mb-0">Your bank account might sleep, but Bright Venturez never does. We turn your data frustrations into dollar celebrations, one click at a time.</p>
+    </div>
+  </section>
+
+  <!-- Reviews -->
+  <section class="card reveal" aria-labelledby="reviews-title">
+    <div class="card-title"><h3 id="reviews-title">What our users say</h3></div>
+    <div class="carousel" id="reviewsCarousel" tabindex="0" aria-label="User reviews">
+      {% for r in reviews %}
+        <figure class="review-card" style="margin:0">
+          <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+          <blockquote class="review-text" style="margin:0">{{ r.text }}</blockquote>
+          <figcaption class="review-name"><span class="avatar" aria-hidden="true">{{ r.name|slice:":1" }}</span>{{ r.name }}</figcaption>
+        </figure>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Location & links -->
+  <section class="card footer-info reveal">
+    <div class="grid grid--2">
+      <div class="footer-address row" style="flex-wrap:nowrap;align-items:flex-start">
+        <span class="tile-ico"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg></span>
+        <div>
+          <h4>Our Location</h4>
+          <p>Forest Hills, South Core, Joseph Sarwan Tarka University Markudi (JOSTUM)</p>
+        </div>
+      </div>
+      <div class="footer-links">
+        <h4>Info Pages</h4>
+        <ul>
+          <li><a href="{% url 'core:about' %}">About Us</a></li>
+          <li><a href="{% url 'core:services' %}">Services</a></li>
+          <li><a href="{% url 'core:contact' %}">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

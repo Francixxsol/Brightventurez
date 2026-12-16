@@ -1,0 +1,57 @@
+{% extends "core/base.html" %}
+{% block title %}Buy Airtime · Bright Venturez{% endblock %}
+{% block wrap_class %}wrap--narrow{% endblock %}
+{% block content %}
+<div class="page">
+  <section class="card">
+    <div class="page-head" style="margin-bottom:var(--s-4)">
+      <h2>Buy Airtime</h2>
+      <p class="muted">Instant top-up for any network, paid from your wallet.</p>
+    </div>
+
+    <div class="wallet-strip wallet">
+      <span>Wallet Balance</span>
+      <strong>&#8358; {{ wallet.balance|floatformat:"2g" }}</strong>
+    </div>
+
+    <form method="POST" action="{% url 'core:buy_airtime' %}" id="buyAirtimeForm">
+      {% csrf_token %}
+
+      <div class="field">
+        <label for="airtimeNetwork">Select Network</label>
+        <div class="net-picker" data-net-picker="airtimeNetwork" hidden></div>
+        <select name="network" id="airtimeNetwork" required>
+            <option value="">-- Select Network --</option>
+            <option value="MTN">MTN</option>
+            <option value="GLO">GLO</option>
+            <option value="9MOBILE">9MOBILE</option>
+            <option value="AIRTEL">AIRTEL</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="airtimeAmount">Enter Amount (&#8358;)</label>
+        <input type="number" inputmode="numeric" name="amount" id="airtimeAmount" min="1" placeholder="Enter amount" required>
+        <div class="amount-chips" data-amount-chips="airtimeAmount" data-values="100,200,500,1000,2000" aria-label="Quick amounts"></div>
+      </div>
+
+      <div class="field">
+        <label for="airtimePhone">Phone Number</label>
+        <input type="tel" inputmode="tel" autocomplete="tel" name="phone" id="airtimePhone" placeholder="08012345678" required>
+      </div>
+
+      <button type="submit" id="buyAirtimeButton" class="btn primary btn--lg btn--block">Buy Airtime</button>
+    </form>
+  </section>
+</div>
+
+{% include "core/_confetti.html" %}
+
+<script>
+// Trigger confetti on success alerts
+document.addEventListener("DOMContentLoaded", () => {
+  const successAlerts = document.querySelectorAll(".alert.success");
+  if(successAlerts.length) launchConfetti();
+});
+</script>
+{% endblock %}

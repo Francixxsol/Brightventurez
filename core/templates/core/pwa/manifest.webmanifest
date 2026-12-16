@@ -1,0 +1,22 @@
+{% load static %}{
+  "name": "BrightVenturez",
+  "short_name": "BrightVenturez",
+  "description": "Cheaper data, faster VTU, data vouchers and wallet — BrightVenturez.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0d1a",
+  "theme_color": "#3b3dbf",
+  "icons": [
+    {"src": "{% static 'pwa/icon-192.png' %}", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "{% static 'pwa/icon-512.png' %}", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "{% static 'pwa/icon-maskable-512.png' %}", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Data Vault", "url": "{% url 'core:data_vault' %}"},
+    {"name": "Redeem Voucher", "url": "{% url 'core:redeem_voucher' %}"},
+    {"name": "Buy Data", "url": "{% url 'core:buy_data' %}"}
+  ]
+}

@@ -1,0 +1,19 @@
+{% extends "core/base.html" %}
+{% block title %}Pay Cable TV · Bright Venturez{% endblock %}
+{% block wrap_class %}wrap--narrow{% endblock %}
+{% block content %}
+<div class="page">
+  <section class="card form-card">
+    <div class="text-center" style="margin-bottom:var(--s-5)">
+      <span class="tile-ico" style="margin:0 auto var(--s-3);width:56px;height:56px;border-radius:var(--r-lg)"><svg class="i i--lg" aria-hidden="true"><use href="#i-tv"/></svg></span>
+      <h2>Pay Cable TV</h2>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <div class="field"><label for="smartcard">Smartcard number</label><input type="text" id="smartcard" name="smartcard" placeholder="Smartcard number" inputmode="numeric" required></div>
+      <div class="field"><label for="amount">Amount (₦)</label><input type="number" id="amount" name="amount" placeholder="Amount (₦)" inputmode="numeric" required></div>
+      <button class="btn primary btn--lg btn--block" type="submit">Pay Cable</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

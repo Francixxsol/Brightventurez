@@ -1,0 +1,107 @@
+{% extends "core/base.html" %}
+{% block title %}Dashboard · Bright Venturez{% endblock %}
+{% block content %}
+<div class="page">
+
+  <!-- Welcome + wallet -->
+  <section class="hero hero--brand" aria-labelledby="welcome-title">
+    <p class="label-sm">Welcome back</p>
+    <h1 id="welcome-title" style="font-size:var(--fs-xl);margin:2px 0 var(--s-5)">{{ request.user.first_name|default:request.user.username }} 👋</h1>
+
+    <div class="row between" style="align-items:flex-end;gap:var(--s-4)">
+      <div>
+        <div class="label-sm row" style="gap:6px">
+          Wallet balance
+          <button type="button" class="icon-btn" data-toggle-balance aria-pressed="false" aria-label="Hide balance" style="width:28px;height:28px;background:rgba(255,255,255,.16);border-color:transparent;color:#fff">
+            <svg class="i i--sm i-eye" aria-hidden="true"><use href="#i-eye"/></svg>
+            <svg class="i i--sm i-eye-off" aria-hidden="true" style="display:none"><use href="#i-eye-off"/></svg>
+          </button>
+        </div>
+        <div class="balance" data-balance><span class="cur">₦</span><span class="num" data-wallet>{{ wallet_balance|floatformat:"2g" }}</span></div>
+      </div>
+      <a class="btn btn--light" href="{% url 'core:fund_wallet' %}"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Fund Wallet</a>
+    </div>
+    <p style="margin:var(--s-5) 0 0;font-size:var(--fs-sm)">Cheaper Data. Faster VTU. Buy and Store Your data.</p>
+  </section>
+
+  <!-- Quick actions -->
+  <section aria-labelledby="actions-title">
+    <h2 id="actions-title" class="sr-only">Quick actions</h2>
+    <div class="actions-grid">
+      <a class="action" href="{% url 'core:buy_data' %}">
+        <span class="tile-ico"><svg class="i i--lg" aria-hidden="true"><use href="#i-signal"/></svg></span>
+        <span>Buy Data<small>All networks</small></span>
+      </a>
+      <a class="action" href="{% url 'core:buy_airtime' %}">
+        <span class="tile-ico tile-ico--warm"><svg class="i i--lg" aria-hidden="true"><use href="#i-phone"/></svg></span>
+        <span>Buy Airtime<small>Instant top-up</small></span>
+      </a>
+      <a class="action" href="{% url 'core:sell_data' %}">
+        <span class="tile-ico tile-ico--green"><svg class="i i--lg" aria-hidden="true"><use href="#i-cash"/></svg></span>
+        <span>Sell Data<small>Coming soon</small></span>
+      </a>
+      <a class="action" href="{% url 'core:data_vault' %}">
+        <span class="tile-ico"><svg class="i i--lg" aria-hidden="true"><use href="#i-gift"/></svg></span>
+        <span>Data Voucher<small>Store &amp; share</small></span>
+      </a>
+      <a class="action" href="{% url 'core:fund_wallet' %}">
+        <span class="tile-ico tile-ico--rose"><svg class="i i--lg" aria-hidden="true"><use href="#i-wallet"/></svg></span>
+        <span>Fund Wallet<small>Pay with Paystack</small></span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Latest transactions -->
+  <section class="card" aria-labelledby="latest-title">
+    <div class="card-title">
+      <h3 id="latest-title">Latest Transactions</h3>
+      {% if latest_txns %}<a href="{% url 'core:user_transactions' %}" class="row" style="gap:4px;font-size:var(--fs-sm)">View all <svg class="i i--sm" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>{% endif %}
+    </div>
+
+    {% if latest_txns %}
+      <ul class="list">
+        {% for tx in latest_txns %}
+          {% with s=tx.status|lower %}
+          <li>
+            <span class="tile-ico {% if s == 'success' %}tile-ico--green{% elif s == 'failed' %}tile-ico--rose{% elif s == 'pending' %}tile-ico--warm{% endif %}">
+              <svg class="i" aria-hidden="true"><use href="#{% if tx.transaction_type == 'airtime' %}i-phone{% elif tx.transaction_type == 'data' %}i-signal{% elif tx.transaction_type == 'wallet_fund' %}i-wallet{% else %}i-bolt{% endif %}"/></svg>
+            </span>
+            <div class="list__main">
+              <div class="list__title">{% if tx.transaction_type == 'wallet_fund' %}Wallet Funding{% else %}{{ tx.transaction_type|title }}{% endif %}</div>
+              <div class="list__meta">{{ tx.reference }} · {{ tx.created_at|date:"M d, Y H:i" }}</div>
+            </div>
+            <div class="list__end">
+              <div class="amount">₦{{ tx.amount }}</div>
+              <span class="badge {% if s == 'success' %}badge--success{% elif s == 'failed' %}badge--failed{% elif s == 'pending' %}badge--pending{% else %}badge--info{% endif %}">{{ tx.status|title }}</span>
+            </div>
+          </li>
+          {% endwith %}
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty">
+        <span class="tile-ico"><svg class="i i--lg" aria-hidden="true"><use href="#i-receipt"/></svg></span>
+        <p>No transactions yet.</p>
+        <a class="btn primary btn--sm" href="{% url 'core:buy_data' %}">Make your first purchase</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Reviews -->
+  <section class="card" aria-labelledby="reviews-title">
+    <div class="card-title"><h3 id="reviews-title">User Reviews</h3></div>
+    <div class="carousel" id="reviewsCarousel" tabindex="0" aria-label="User reviews">
+      {% for r in reviews %}
+        <figure class="review-card" style="margin:0">
+          <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+          <blockquote class="review-text" style="margin:0">{{ r.text }}</blockquote>
+          <figcaption class="review-name"><span class="avatar" aria-hidden="true">{{ r.name|slice:":1" }}</span>{{ r.name }}</figcaption>
+        </figure>
+      {% empty %}
+        <p>No reviews yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+</div>
+{% endblock %}

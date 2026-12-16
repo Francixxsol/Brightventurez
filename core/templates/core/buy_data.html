@@ -1,0 +1,104 @@
+{% extends "core/base.html" %}
+{% block title %}Buy Data · Bright Venturez{% endblock %}
+{% block wrap_class %}wrap--narrow{% endblock %}
+{% block content %}
+<div class="page">
+  <section class="card">
+    <div class="page-head" style="margin-bottom:var(--s-4)">
+      <h2>Buy Data</h2>
+      <p class="muted">Pick a network and plan. Delivered straight from your wallet.</p>
+    </div>
+
+    <div class="wallet-strip wallet">
+      <span>Wallet Balance</span>
+      <strong>&#8358; {{ wallet.balance|floatformat:"2g" }}</strong>
+    </div>
+
+    <form method="POST" action="{% url 'core:buy_data' %}" id="buyDataForm">
+      {% csrf_token %}
+
+      <div class="field">
+        <label for="network">Select Network</label>
+        <div class="net-picker" data-net-picker="network" hidden></div>
+        <select name="network" id="network" required>
+            <option value="">-- Select Network --</option>
+            <option value="MTN">MTN</option>
+            <option value="GLO">GLO</option>
+            <option value="9MOBILE">9MOBILE</option>
+            <option value="AIRTEL">AIRTEL</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="data_type">Select Data Type</label>
+        <select name="data_type" id="data_type" required>
+            <option value="">-- Select Data Type --</option>
+            <option value="SME">SME</option>
+            <option value="CG">Corporate</option>
+            <option value="SPECIAL">Special Plan</option>
+            <option value="GIFTING">Gifting</option>
+            <option value="CG_LITE">Corporate Lite</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="plan_id">Select Plan</label>
+        <select name="plan_id" id="plan_id" required>
+            <option value="">-- Select Plan --</option>
+        </select>
+        <div id="plan-info" aria-live="polite"></div>
+      </div>
+
+      <div class="field">
+        <label for="phone">Enter Phone</label>
+        <input type="tel" inputmode="tel" autocomplete="tel" name="phone" id="phone" placeholder="080..." required>
+        <p class="field-hint">Double-check the number. Delivered data can't be recalled.</p>
+      </div>
+
+      <button type="submit" id="buyButton" class="btn primary btn--lg btn--block">Buy Data</button>
+    </form>
+  </section>
+</div>
+
+{% include "core/_confetti.html" %}
+
+<script>
+const network = document.getElementById("network");
+const dataType = document.getElementById("data_type");
+const planSelect = document.getElementById("plan_id");
+
+function loadPlans(){
+  if(!network.value || !dataType.value) return;
+
+  planSelect.innerHTML = "<option value=''>Loading...</option>";
+
+  fetch(`/get_plans/?network=${network.value}&data_type=${dataType.value}`)
+    .then(res => res.json())
+    .then(data => {
+      planSelect.innerHTML = "";
+      if(data.plans.length){
+        data.plans.forEach(p => {
+          const opt = document.createElement("option");
+          opt.value = p.id;
+          opt.textContent = `${p.plan_name} (${p.duration || ""}) - ₦ ${p.my_price}`;
+          planSelect.appendChild(opt);
+        });
+      }else{
+        planSelect.innerHTML = "<option value=''>No plans available</option>";
+      }
+    })
+    .catch(() => {
+      planSelect.innerHTML = "<option value=''>Couldn't load plans. Try again.</option>";
+    });
+}
+
+network.addEventListener("change", loadPlans);
+dataType.addEventListener("change", loadPlans);
+
+// Trigger confetti on success alerts
+document.addEventListener("DOMContentLoaded", () => {
+  const successAlerts = document.querySelectorAll(".alert.success");
+  if(successAlerts.length) launchConfetti();
+});
+</script>
+{% endblock %}

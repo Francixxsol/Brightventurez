@@ -1,0 +1,54 @@
+{% extends "core/base.html" %}
+{% block title %}Redeem Voucher · Bright Venturez{% endblock %}
+{% block wrap_class %}wrap--narrow{% endblock %}
+{% block content %}
+<div class="page redeem-wrap">
+  <section class="card redeem-panel">
+    <div class="text-center" style="margin-bottom:var(--s-5)">
+      <span class="tile-ico tile-ico--green" style="margin:0 auto var(--s-3);width:56px;height:56px;border-radius:var(--r-lg)"><svg class="i i--lg" aria-hidden="true"><use href="#i-gift"/></svg></span>
+      <h2 style="margin-bottom:var(--s-2)">Redeem Data Voucher</h2>
+      <p class="note mb-0">Enter the voucher code and the phone number that should receive the data.</p>
+    </div>
+
+    {% if result %}<div class="result {% if result.0 %}ok{% else %}bad{% endif %}" role="status">{{ result.1 }}</div>{% endif %}
+
+    <form method="post">{% csrf_token %}
+      <div class="field">
+        <label for="voucher-code">Voucher code</label>
+        <input name="code" id="voucher-code" value="{{ prefill_code }}" placeholder="MTNXXXXXXXXXXXX" required autocomplete="off" autocapitalize="characters">
+        <div id="voucher-preview" class="note" aria-live="polite"></div>
+      </div>
+
+      <div class="field">
+        <label for="pin">Guest redemption PIN</label>
+        {% if request.user.is_authenticated %}
+          <input name="pin" id="pin" placeholder="Not required while logged in">
+          <p class="note mb-0">You're logged in; PIN is optional.</p>
+        {% else %}
+          <input name="pin" id="pin" placeholder="Default PIN: 2099" inputmode="numeric" maxlength="4" required>
+        {% endif %}
+      </div>
+
+      <div class="field">
+        <label for="phone">Recipient phone number</label>
+        <input name="phone" id="phone" placeholder="080XXXXXXXX" inputmode="tel" required>
+      </div>
+      <div class="field">
+        <label for="phone_confirm">Confirm phone number</label>
+        <input name="phone_confirm" id="phone_confirm" placeholder="Re-enter the phone number" inputmode="tel" required>
+        <p class="note mb-0">Double-check the number. Delivered data cannot be recalled.</p>
+      </div>
+
+      <button type="submit" id="redeemBtn" class="btn primary btn--lg btn--block">Redeem Voucher</button>
+    </form>
+    <p class="note" style="margin:var(--s-4) 0 0">Never share your voucher PIN publicly. A voucher can only be redeemed once.</p>
+  </section>
+</div>
+<script>
+const voucherCode=document.getElementById('voucher-code');const preview=document.getElementById('voucher-preview');let previewTimer;voucherCode.addEventListener('input',()=>{clearTimeout(previewTimer);preview.textContent='';const code=voucherCode.value.replace(/[^A-Za-z0-9]/g,'').toUpperCase();if(code.length<10)return;previewTimer=setTimeout(()=>{fetch('{% url "core:voucher_preview" %}?code='+encodeURIComponent(code)).then(r=>r.json()).then(d=>{preview.textContent=d.available?`Network: ${d.network} · Plan: ${d.plan} · Validity: ${d.duration||'Starts on delivery'} — the phone number must be on ${d.network}.`:d.message;}).catch(()=>{preview.textContent='Could not check this voucher right now.';});},350);});
+if(voucherCode.value.replace(/[^A-Za-z0-9]/g,'').length>=10){voucherCode.dispatchEvent(new Event('input'));}
+(function(){const b=document.getElementById('redeemBtn');b.form.addEventListener('submit',function(){b.disabled=true;b.textContent='Delivering your data...';});})();
+</script>
+{% include "core/_confetti.html" %}
+{% if result and result.0 %}<script>document.addEventListener("DOMContentLoaded",()=>launchConfetti());</script>{% endif %}
+{% endblock %}

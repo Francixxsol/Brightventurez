@@ -1,0 +1,265 @@
+{% load static %}<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <title>{% block title %}Bright Venturez — Cheaper Data. Buy Data Vouchers. Faster VTU.{% endblock %}</title>
+  <meta name="description" content="Buy cheap data and airtime, fund your wallet securely and store data vouchers — all in one place."/>
+  <!-- PWA -->
+  <link rel="manifest" href="{% url 'core:pwa_manifest' %}">
+  <meta name="theme-color" content="#3b3dbf">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BrightVenturez">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/png" sizes="192x192" href="{% static 'pwa/icon-192.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'pwa/apple-touch-icon.png' %}">
+  <!-- Fonts (falls back to the system font stack when offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <!-- Apply saved theme before first paint (no flash) -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("bv-theme");
+        if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <script defer src="{% static 'js/app.js' %}"></script>
+</head>
+<body class="{% if request.user.is_authenticated %}has-tabbar{% endif %}">
+
+<!-- Icon sprite -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10.5 9-7.5 9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5.2 12.4a10.5 10.5 0 0 1 13.6 0"/><path d="M8.6 16a6 6 0 0 1 6.8 0"/><circle cx="12" cy="19.6" r=".8" fill="currentColor"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4.5" rx="1.2"/><path d="M12 8v13"/><path d="M19 12.5V19a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6.5"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 2.5h14V21l-2.3-1.6L14.3 21 12 19.4 9.7 21l-2.4-1.6L5 21z"/><path d="M9 8h6M9 12h6"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4.5A1.5 1.5 0 0 0 17.5 3H5a2 2 0 0 0 0 4h14.5A1.5 1.5 0 0 1 21 8.5V11"/><path d="M3 5v14a2 2 0 0 0 2 2h14.5a1.5 1.5 0 0 0 1.5-1.5V16"/><path d="M21 11h-3a2.5 2.5 0 0 0 0 5h3z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5.5A1.5 1.5 0 0 1 4 19.5v-15A1.5 1.5 0 0 1 5.5 3H9"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 20.5l1.5-5.1A8.5 8.5 0 1 1 21 11.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.7 7.4-4.4M8.3 13.3l7.4 4.4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.7 3.1 8.6 7.5 9.5 4.4-.9 7.5-4.8 7.5-9.5V6z"/><path d="m8.8 12.2 2.3 2.3 4.2-4.6"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 18v3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.9 5.2A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 4M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.7 11.8c.5.4.7 1 .7 1.7h6c0-.7.2-1.3.7-1.7A6.5 6.5 0 0 0 12 2.5z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11.2A7 7 0 0 0 5 9.8C5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z" fill="currentColor"/></symbol>
+</svg>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+{% with current=request.resolver_match.url_name %}
+<header class="topbar">
+  <div class="topbar__inner">
+    <a class="brand" href="{% if request.user.is_authenticated %}{% url 'core:dashboard' %}{% else %}{% url 'core:home' %}{% endif %}" aria-label="Bright Venturez home">
+      <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg></span>
+      <span>Bright <span class="accent">Venturez</span></span>
+    </a>
+
+    <nav class="nav" aria-label="Primary">
+      {% if request.user.is_authenticated %}
+        <a href="{% url 'core:dashboard' %}" {% if current == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+        <a href="{% url 'core:buy_data' %}" {% if current == 'buy_data' %}aria-current="page"{% endif %}>Buy Data</a>
+        <a href="{% url 'core:buy_airtime' %}" {% if current == 'buy_airtime' %}aria-current="page"{% endif %}>Airtime</a>
+        <a href="{% url 'core:data_vault' %}" {% if current == 'data_vault' or current == 'voucher_buy' or current == 'voucher_detail' or current == 'voucher_history' %}aria-current="page"{% endif %}>Data Vault</a>
+        <a href="{% url 'core:user_transactions' %}" {% if current == 'user_transactions' %}aria-current="page"{% endif %}>Transactions</a>
+      {% else %}
+        <a href="{% url 'core:services' %}" {% if current == 'services' %}aria-current="page"{% endif %}>Services</a>
+        <a href="{% url 'core:about' %}" {% if current == 'about' %}aria-current="page"{% endif %}>About</a>
+        <a href="{% url 'core:contact' %}" {% if current == 'contact' %}aria-current="page"{% endif %}>Contact</a>
+      {% endif %}
+    </nav>
+
+    <div class="topbar__spacer"></div>
+
+    <div class="topbar__actions">
+      {% if request.user.is_authenticated %}
+        <!-- Wallet (desktop) -->
+        <div class="wallet-chip" aria-label="Wallet balance">
+          <svg class="i i--sm" aria-hidden="true"><use href="#i-wallet"/></svg>
+          <span>₦<strong id="wallet-balance" data-wallet>{{ wallet_balance|floatformat:"2g" }}</strong></span>
+          <a class="fund-btn" href="{% url 'core:fund_wallet' %}"><svg class="i i--sm" aria-hidden="true"><use href="#i-plus"/></svg>Fund</a>
+        </div>
+      {% endif %}
+
+      <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="Toggle light / dark theme" title="Toggle theme">
+        <svg class="i i-sun" aria-hidden="true"><use href="#i-sun"/></svg>
+        <svg class="i i-moon" aria-hidden="true"><use href="#i-moon"/></svg>
+      </button>
+
+      {% if request.user.is_authenticated %}
+        <!-- Account menu -->
+        <div class="settings-menu">
+          <button type="button" class="menu-trigger" id="menuTrigger" aria-haspopup="true" aria-expanded="false" aria-controls="dropdownMenu" aria-label="Open account menu">
+            <span class="avatar" aria-hidden="true">{{ request.user.first_name|default:request.user.username|slice:":1" }}</span>
+            <span class="menu-name">Hi, {{ request.user.first_name|default:request.user.username }}</span>
+            <svg class="i i--sm chevron" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </button>
+          <ul id="dropdownMenu" class="dropdown-menu" role="menu">
+            <li class="menu-head">
+              <strong>{{ request.user.first_name|default:request.user.username }}</strong>
+              <span>Balance: ₦{{ wallet_balance|floatformat:"2g" }}</span>
+            </li>
+            <li role="none"><a role="menuitem" href="{% url 'core:fund_wallet' %}"><svg class="i" aria-hidden="true"><use href="#i-wallet"/></svg>Fund Wallet</a></li>
+            <li role="none"><a role="menuitem" href="{% url 'core:dashboard' %}"><svg class="i" aria-hidden="true"><use href="#i-grid"/></svg>Dashboard</a></li>
+            <li role="none"><a role="menuitem" href="{% url 'core:user_transactions' %}"><svg class="i" aria-hidden="true"><use href="#i-receipt"/></svg>My Transactions</a></li>
+            <li role="none"><a role="menuitem" href="{% url 'core:data_vault' %}"><svg class="i" aria-hidden="true"><use href="#i-gift"/></svg>Data Vault</a></li>
+            <li class="menu-sep" role="separator"></li>
+            <li role="none"><a role="menuitem" href="{% url 'core:change_password' %}"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Change Password</a></li>
+            <li role="none"><a role="menuitem" href="{% url 'core:about' %}"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg>About Us</a></li>
+            <li role="none"><a role="menuitem" href="{% url 'core:services' %}"><svg class="i" aria-hidden="true"><use href="#i-bolt"/></svg>Our Services</a></li>
+            <li role="none"><a role="menuitem" href="{% url 'core:contact' %}"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Contact &amp; Support</a></li>
+            <li class="menu-sep" role="separator"></li>
+            <li class="danger" role="none"><a role="menuitem" href="{% url 'core:logout' %}"><svg class="i" aria-hidden="true"><use href="#i-logout"/></svg>Logout</a></li>
+          </ul>
+        </div>
+      {% else %}
+        <div class="topbar__auth">
+          <a class="btn ghost btn--sm" href="{% url 'core:login' %}">Login</a>
+          <a class="btn primary btn--sm" href="{% url 'core:register' %}"><span class="lbl-long">Create Account</span><span class="lbl-short">Sign up</span></a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap {% block wrap_class %}{% endblock %}">
+  {% if messages %}
+  <div class="messages" role="status" aria-live="polite">
+    {% for m in messages %}
+      <div class="alert {{ m.tags }}" data-message="{{ m.tags }}">
+        <svg class="i alert__ico" aria-hidden="true"><use href="#{% if 'success' in m.tags %}i-check-circle{% elif 'error' in m.tags or 'warning' in m.tags %}i-alert{% else %}i-info{% endif %}"/></svg>
+        <span class="alert__body">{{ m }}</span>
+        <button type="button" class="alert__x" aria-label="Dismiss message"><svg class="i i--sm" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="footer__inner">
+    <div>
+      <a class="brand" href="{% url 'core:home' %}" style="margin-bottom:8px">
+        <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg></span>
+        <span>Bright <span class="accent">Venturez</span></span>
+      </a>
+      <p class="muted" style="margin:0;max-width:38ch">Cheaper data. Faster VTU. Built to make digital access simple and affordable.</p>
+    </div>
+    <nav class="footer__links" aria-label="Footer">
+      <a href="{% url 'core:services' %}">Services</a>
+      <a href="{% url 'core:about' %}">About</a>
+      <a href="{% url 'core:contact' %}">Contact</a>
+      <a href="{% url 'core:redeem_voucher' %}">Redeem Voucher</a>
+    </nav>
+    <div class="muted footer__copy">All rights reserved Bright Venturez 2025 - 2026</div>
+  </div>
+</footer>
+
+{% if request.user.is_authenticated %}
+<!-- Mobile bottom navigation -->
+<nav class="tabbar" aria-label="Quick navigation">
+  <a href="{% url 'core:dashboard' %}" {% if current == 'dashboard' %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Home</a>
+  <a href="{% url 'core:buy_data' %}" {% if current == 'buy_data' %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-signal"/></svg>Data</a>
+  <a href="{% url 'core:fund_wallet' %}" class="tab-primary" {% if current == 'fund_wallet' %}aria-current="page"{% endif %}><span class="tab-ico"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></span>Fund</a>
+  <a href="{% url 'core:buy_airtime' %}" {% if current == 'buy_airtime' %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>Airtime</a>
+  <a href="{% url 'core:user_transactions' %}" {% if current == 'user_transactions' %}aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-receipt"/></svg>Activity</a>
+</nav>
+{% endif %}
+{% endwith %}
+
+{% if request.user.is_authenticated %}
+<script>
+/* Live wallet balance (every 10s while the tab is visible) */
+document.addEventListener("DOMContentLoaded", function () {
+  var els = document.querySelectorAll("[data-wallet]");
+  if (!els.length) return;
+  var fmt = new Intl.NumberFormat("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var current = parseFloat((els[0].textContent || "0").replace(/,/g, "")) || 0;
+
+  function render(v) { els.forEach(function (el) { el.textContent = fmt.format(v); }); }
+
+  function animateBalance(newBalance) {
+    newBalance = parseFloat(newBalance) || 0;
+    if (newBalance === current) return;
+    var duration = 800, start = current, change = newBalance - start, startTime = performance.now();
+    function update(time) {
+      var progress = Math.min((time - startTime) / duration, 1);
+      render(start + change * progress);
+      if (progress < 1) requestAnimationFrame(update); else current = newBalance;
+    }
+    requestAnimationFrame(update);
+  }
+
+  function updateWallet() {
+    if (document.hidden) return;
+    fetch("{% url 'core:wallet_balance_api' %}", { credentials: "same-origin" })
+      .then(function (res) { return res.json(); })
+      .then(function (data) { if (data && data.balance !== undefined && data.balance !== null) animateBalance(data.balance); })
+      .catch(function (err) { console.error("Wallet update failed:", err); });
+  }
+  render(current);
+  setInterval(updateWallet, 10000);
+});
+</script>
+{% endif %}
+
+<!-- PWA: install button + service worker -->
+<button id="pwaInstallBtn" type="button" hidden>
+  <svg class="i" aria-hidden="true"><use href="#i-download"/></svg> Install App
+</button>
+<script>
+(function () {
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("{% url 'core:pwa_sw' %}", { scope: "/" }).catch(function (e) {
+        console.warn("Service worker registration failed:", e);
+      });
+    });
+  }
+  var deferredPrompt = null;
+  var btn = document.getElementById("pwaInstallBtn");
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    btn.hidden = false;
+  });
+  btn.addEventListener("click", function () {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.finally(function () { deferredPrompt = null; btn.hidden = true; });
+  });
+  window.addEventListener("appinstalled", function () { btn.hidden = true; });
+})();
+</script>
+
+</body>
+</html>

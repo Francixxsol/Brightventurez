@@ -1,0 +1,100 @@
+{% extends "core/base.html" %}
+{% block title %}Plans &amp; Prices · Bright Venturez{% endblock %}
+{% block content %}
+<div class="page">
+
+  <section class="plans-lead">
+    <p class="eyebrow">Plans &amp; prices</p>
+    <h1>Why suffer with official prices when our VTU dey do magic? Instant delivery, no network excuses, and prices so clean dem dey shine like new iPhone screen. Grab your plan now before NEPA takes the light and your data allowance too 😂</h1>
+    <p class="sub">with just our unbeatable prices front and center. No fluff, no wahala, just straight savings that hit different. 😎</p>
+    <a class="btn primary" href="{% url 'core:buy_data' %}">Buy Data <svg class="i" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+  </section>
+
+  <section class="card">
+    <!-- Filters -->
+    <div class="filters">
+      <div>
+        <label for="networkFilter">Network</label>
+        <select id="networkFilter">
+          <option value="">-- All Networks --</option>
+          {% for network in networks %}
+            <option value="{{ network.name }}">{{ network.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="planTypeFilter">Plan Type</label>
+        <select id="planTypeFilter">
+          <option value="">-- All Plan Types --</option>
+          <option value="SME">SME</option>
+          <option value="CG">Corporate</option>
+          <option value="Special">Special</option>
+          <option value="Datacard">Data Card</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Plans Cards -->
+    <div class="plans-cards-container">
+      {% for network in networks %}
+        <div class="network-group" data-network-group="{{ network.name }}">
+          <h2 style="color:{{ network.color }};">{{ network.name }} Plans</h2>
+          <div class="cards-grid">
+            {% for plan in network.plans %}
+              <div class="plan-card" data-network="{{ network.name }}" data-plan-type="{{ plan.plan_type }}">
+                <div class="plan-type" style="background: {{ network.color }};">{{ plan.plan_type }}</div>
+                <div class="plan-name">{{ plan.plan_name }}</div>
+                <div class="plan-price">₦ {{ plan.our_price }}</div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="empty" id="plansEmpty" hidden>
+      <span class="tile-ico"><svg class="i i--lg" aria-hidden="true"><use href="#i-search"/></svg></span>
+      <p>No plans match those filters.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const networkSelect = document.getElementById("networkFilter");
+  const planTypeSelect = document.getElementById("planTypeFilter");
+  const planCards = document.querySelectorAll(".plan-card");
+  const groups = document.querySelectorAll(".network-group");
+  const empty = document.getElementById("plansEmpty");
+
+  function filterPlans() {
+    const selectedNetwork = networkSelect.value;
+    const selectedPlanType = planTypeSelect.value;
+    let visible = 0;
+
+    planCards.forEach(card => {
+      const rowNetwork = card.dataset.network;
+      const rowPlanType = card.dataset.planType;
+
+      if ((selectedNetwork === "" || rowNetwork === selectedNetwork) &&
+          (selectedPlanType === "" || rowPlanType.toLowerCase() === selectedPlanType.toLowerCase())) {
+        card.style.display = "";
+        visible++;
+      } else {
+        card.style.display = "none";
+      }
+    });
+
+    // hide a network's heading when none of its plans match
+    groups.forEach(g => {
+      const any = Array.from(g.querySelectorAll(".plan-card")).some(c => c.style.display !== "none");
+      g.style.display = any ? "" : "none";
+    });
+    empty.hidden = visible !== 0;
+  }
+
+  networkSelect.addEventListener("change", filterPlans);
+  planTypeSelect.addEventListener("change", filterPlans);
+});
+</script>
+{% endblock %}

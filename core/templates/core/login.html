@@ -1,0 +1,40 @@
+{% extends "core/base.html" %}
+{% block title %}Login · Bright Venturez{% endblock %}
+{% block wrap_class %}wrap--narrow{% endblock %}
+{% block content %}
+<div class="page">
+  <section class="card form-card">
+    <div class="text-center" style="margin-bottom:var(--s-5)">
+      <span class="brand__mark" style="margin:0 auto var(--s-3);width:52px;height:52px;border-radius:16px"><svg viewBox="0 0 24 24" fill="#fff" style="width:28px;height:28px"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg></span>
+      <h2 style="margin-bottom:var(--s-2)">Welcome back</h2>
+      <p class="mb-0">Log in to manage your wallet, data and vouchers.</p>
+    </div>
+
+    {% if form.errors %}
+      <div class="alert error" role="alert" style="margin-bottom:var(--s-4)">
+        <svg class="i alert__ico" aria-hidden="true"><use href="#i-alert"/></svg>
+        <span class="alert__body">Invalid username or password. Please try again.</span>
+      </div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="field">
+        <label for="id_username">Email / Username</label>
+        <input type="text" id="id_username" name="username" autocomplete="username" autocapitalize="none" autofocus required>
+      </div>
+      <div class="field">
+        <label for="id_password">Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="id_password" name="password" autocomplete="current-password" required>
+          <button type="button" class="pw-toggle" data-toggle-password="id_password" aria-label="Show password"><svg class="i" aria-hidden="true"><use href="#i-eye"/></svg></button>
+        </div>
+      </div>
+      <button class="btn primary btn--lg btn--block" type="submit">Login</button>
+    </form>
+
+    <p class="form-foot"><a href="{% url 'password_reset' %}">Forgot your password?</a></p>
+    <p class="form-foot" style="margin-top:var(--s-2)">Don't have an account? <a href="{% url 'core:register' %}">Create one</a></p>
+  </section>
+</div>
+{% endblock %}
