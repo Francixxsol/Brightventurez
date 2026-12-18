@@ -127,11 +127,15 @@ class PaystackService:
                 {"subaccount": PROVIDER_SUBACCOUNT, "share": provider_pct}
             ]
         headers = {"Authorization": f"Bearer {cls.SECRET_KEY}", "Content-Type": "application/json"}
+        
         resp = requests.post(f"{cls.BASE_URL}/transaction/initialize", json=payload, headers=headers, timeout=15)
+
         if not resp.ok:
-        print("PAYSTACK INITIALIZATION ERROR:", resp.status_code, resp.text)
-        resp.raise_for_status()
-        return resp.json() 
+            print("PAYSTACK INITIALIZATION ERROR:", resp.status_code, resp.text)
+            resp.raise_for_status()
+
+        return resp.json()
+
 
     @classmethod
     def verify_transaction(cls, reference: str) -> Dict[str, Any]:
