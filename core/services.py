@@ -547,23 +547,29 @@ def _send_to_provider(voucher, phone):
         "DataPlan": int(voucher.plan_code),
         "ref": voucher.provider_reference,
     }
+    logger.info("Voucher redeem request ref=%s url=%s network=%s plan=%s phone=%s", payload["ref"], VTU_DATA_URL,
+                payload["networkId"], payload["DataPlan"], phone)
     try:
         response = requests.post(VTU_DATA_URL, json=payload, headers=HEADERS, timeout=(10, 30))
     except requests.RequestException as exc:
+        logger.warning("Voucher redeem ref=%s provider unreachable: %s", payload["ref"], exc)
         return ("failed" if _request_never_sent(exc) else "review"), {"error": str(exc)}
-    try:
-        result = response.json()
-    except ValueError:
-        return "review", {"http_status": response.status_code, "raw_response": response.text[:1000]}
-    if not isinstance(result, dict):
-        return "review", {"http_status": response.status_code, "raw_response": str(result)[:1000]}
-    result = {**result, "http_status": response.status_code}
-    if response.status_code == 200 and str(result.get("code")) == "101":
-        return "success", result
-    if "code" in result and response.status_code < 500:
-        return "failed", result
-    return "review", result
+    logger.info("Voucher redeem ref=%s HTTP %s body=%s", payload["ref"], response.status_code, (response.text or "")[:500])
 
+def _provider_reason(result):
+    """Short, safe reason from the provider reply, appended to the 'not delivered' message so failures are diagnosable."""
+    if not isinstance(result, dict):
+        return ""
+    if "error" in result:
+        return " (Reason: could not reach the data provider.)"
+    code = result.get("code")
+    try:
+        text = extract_message(result)
+    except Exception:
+        text = ""
+    bits = [f"code {code}" if code not in (None, "") else "", str(text)[:120] if text and text != "Transaction processed" else ""]
+    bits = [b for b in bits if b]
+    return f" (Provider reply: {' - '.join(bits)})" if bits else ""
 
 def redeem_data_voucher(code, pin, phone, user=None, ip_key=""):
     """
@@ -598,7 +604,7 @@ def redeem_data_voucher(code, pin, phone, user=None, ip_key=""):
         voucher.status = DataVoucher.PROCESSING
         voucher.recipient_phone = phone
         voucher.redeemed_by = user if is_member else None
-        voucher.provider_reference = "VR" + uuid.uuid4().hex[:16].upper()
+        voucher.provider_reference = "VR" + uuid.uuid4().hex[:10].upper()
         voucher.save(update_fields=["status", "recipient_phone", "redeemed_by", "provider_reference"])
 
     # No database lock is held during the network call; PROCESSING blocks every other attempt.
@@ -636,7 +642,7 @@ def _finish_redemption(voucher_id, phone, outcome, result):
             locked.redeemed_by = None
             locked.save(update_fields=["status", "recipient_phone", "redeemed_by", "provider_response"])
             log("FAILED")
-            return False, MSG_NOT_DELIVERED, locked
+            return False, MSG_NOT_DELIVERED + _provider_reason(result), locked
 
         locked.status = DataVoucher.REVIEW
         locked.save(update_fields=["status", "provider_response"])
