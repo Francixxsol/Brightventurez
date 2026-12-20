@@ -117,11 +117,21 @@ if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
 
 # Password rules (previously disabled - weak passwords were accepted).
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 8},
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
+    },
 ]
+
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "Africa/Lagos"
 USE_I18N = True
@@ -182,7 +192,7 @@ MAX_FUNDING_AMOUNT = int(os.getenv("MAX_FUNDING_AMOUNT", "1000000"))
 # VTU API configuration
 VTU_API_KEY = os.getenv("VTU_API_KEY", "")
 VTU_BASE_URL = os.getenv("VTU_BASE_URL", "https://api.epins.com.ng/v3/autho")
-PROCESSING_FEE = 40
+PROCESSING_FEE = 15
 PLATFORM_MIN_PROFIT = 150
 MIN_PLATFORM_PCT = 2
 MAX_PLATFORM_PCT = 30

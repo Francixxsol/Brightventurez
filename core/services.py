@@ -55,7 +55,7 @@ HEADERS = {
 PROVIDER_SUBACCOUNT = getattr(settings, "PROVIDER_SUBACCOUNT", "")
 
 PROCESSING_FEE = Decimal(
-    str(getattr(settings, "PROCESSING_FEE", 40))
+    str(getattr(settings, "PROCESSING_FEE", 15))
 )
 
 PLATFORM_MIN_PROFIT = Decimal(
