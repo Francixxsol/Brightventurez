@@ -147,3 +147,39 @@ class DataVoucherAdmin(admin.ModelAdmin):
 class UserProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "phone", "created_at")
     search_fields = ("user__username", "phone")
+
+from .models import VTUTransaction
+from .services import WalletService
+
+
+@admin.register(VTUTransaction)
+class VTUTransactionAdmin(admin.ModelAdmin):
+    list_display = ("reference", "user", "service", "network", "phone", "amount", "status", "created_at")
+    list_filter = ("status", "service", "network", "created_at")
+    search_fields = ("reference", "phone", "user__username")
+    readonly_fields = ("user", "reference", "service", "network", "phone", "amount", "response", "created_at")
+    actions = ["mark_delivered", "refund_not_delivered"]
+
+    @admin.action(description="Delivered (confirmed on provider dashboard) -> mark SUCCESS, keep payment")
+    def mark_delivered(self, request, queryset):
+        n = 0
+        for tx in queryset.filter(status__iexact="pending"):
+            tx.status = "success"
+            tx.save(update_fields=["status"])
+            WalletTransaction.objects.filter(reference=tx.reference).update(status="success")
+            n += 1
+        self.message_user(request, f"{n} transaction(s) marked successful.")
+
+    @admin.action(description="NOT delivered (checked provider dashboard) -> refund the user's wallet")
+    def refund_not_delivered(self, request, queryset):
+        from django.db import transaction as dbtx
+        n = 0
+        for tx in queryset.filter(status__iexact="pending"):
+            with dbtx.atomic():
+                WalletService.credit_user(user=tx.user, amount=tx.amount, note=f"Refund - {tx.service} {tx.reference}",
+                                          reference=f"RF{tx.reference}")
+                WalletTransaction.objects.filter(reference=tx.reference).update(status="failed")
+                tx.status = "failed"
+                tx.save(update_fields=["status"])
+            n += 1
+        self.message_user(request, f"{n} transaction(s) refunded.")

@@ -305,6 +305,10 @@ class BuyDataView(View):
         )
 
         # 4. Handle response
+        if response.get("pending"):
+            messages.warning(request, response.get("message"))
+            return redirect("core:buy_data")
+
         if not response.get("success"):
             messages.error(
                 request,
@@ -372,7 +376,9 @@ class BuyAirtimeView(View):
             amount=amount
         )
 
-        if not response.get("success"):
+        if response.get("pending"):
+            messages.warning(request, response.get("message"))
+        elif not response.get("success"):
             messages.error(request, response.get("message", "Airtime purchase failed"))
         else:
             messages.success(request, f"Airtime {amount} successfully sent to {phone}")

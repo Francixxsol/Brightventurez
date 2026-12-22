@@ -47,6 +47,36 @@ HEADERS = {
     "Content-Type": "application/json",
 }
 
+# Deliveries from the provider can take 20-30s (sometimes longer). Wait long enough, and NEVER refund on an unclear result.
+PROVIDER_TIMEOUT = (10, 120)   # (connect, read) seconds - keep gunicorn --timeout above this (we use 150)
+PENDING_MESSAGE = ("Your order was sent and is being confirmed by the network. Please do NOT try again - "
+                   "check My Transactions in a few minutes. If it was not delivered, your wallet will be refunded.")
+
+
+def _call_provider(url, payload):
+    """
+    One provider call. Returns (outcome, data):
+      "success" - HTTP 200 and code 101
+      "failed"  - provider clearly rejected it, or never received it  -> safe to refund
+      "pending" - unclear (read timeout, HTTP 5xx, unreadable reply)   -> do NOT refund, the data may have been delivered
+    """
+    try:
+        response = requests.post(url, json=payload, headers=HEADERS, timeout=PROVIDER_TIMEOUT)
+    except requests.exceptions.RequestException as exc:
+        return ("failed" if _request_never_sent(exc) else "pending"), {"error": str(exc)}
+    try:
+        data = response.json()
+    except ValueError:
+        return "pending", {"http_status": response.status_code, "raw_response": (response.text or "")[:1000]}
+    if not isinstance(data, dict):
+        return "pending", {"http_status": response.status_code, "raw_response": str(data)[:1000]}
+    data = {**data, "http_status": response.status_code}
+    if response.status_code == 200 and str(data.get("code")) == "101":
+        return "success", data
+    if "code" in data and response.status_code < 500:
+        return "failed", data
+    return "pending", data
+
 
 # =========================
 # PLATFORM SETTINGS
@@ -296,27 +326,20 @@ class VTUService:
             status="pending"
         )
 
-        try:
-            response = requests.post(
-                VTU_AIRTIME_URL,
-                json=payload,
-                headers=HEADERS,
-                timeout=30
-            )
+        outcome, data = _call_provider(VTU_AIRTIME_URL, payload)
+        tx.response = data
+        logger.info("Airtime ref=%s outcome=%s http=%s code=%s", ref, outcome, data.get("http_status"), data.get("code"))
 
-            data = response.json()
-            tx.response = data
-            logger.info("Airtime response ref=%s code=%s", ref, data.get("code"))
+        if outcome == "success":
+            tx.status = "success"
+            tx.save(update_fields=["status", "response"])
+            WalletService.mark_success(wallet_tx)
+            return {"success": True, "message": extract_message(data)}
 
-            if response.status_code == 200 and str(data.get("code")) == "101":
-                tx.status = "success"
-                tx.save(update_fields=["status", "response"])
-                WalletService.mark_success(wallet_tx)
-                return {"success": True, "message": extract_message(data)}
-
-        except (requests.exceptions.RequestException, ValueError) as e:
-            tx.response = {"error": str(e)}
-            logger.warning("Airtime provider error ref=%s: %s", ref, e)
+        if outcome == "pending":
+            # Unclear result (e.g. slow reply). The order may well have been delivered, so do NOT refund.
+            tx.save(update_fields=["response"])
+            return {"success": False, "pending": True, "message": PENDING_MESSAGE}
 
         # Refund
         WalletService.mark_failed(wallet_tx)
@@ -330,7 +353,69 @@ class VTUService:
         tx.status = "failed"
         tx.save(update_fields=["status", "response"])
 
-        return {"success": False, "message": "Airtime transaction failed. Wallet refunded."}
+        return {"success": False, "message": "Airtime transaction failed. Wallet refunded." + _provider_reason(data)}    @staticmethod
+    @transaction.atomic
+    def buy_airtime(user, network, phone, amount):
+        amount = int(amount)
+        ref = generate_reference()
+
+        payload = {
+            "network": AIRTIME_NETWORK_NAMES.get(str(network).upper().strip(), str(network).lower().strip()),  # ePins docs: mtn / airtel / glo / etisalat
+            "phone": str(phone).strip(),
+            "amount": amount,
+            "ref": ref
+        }
+
+        logger.info("Airtime request ref=%s network=%s", ref, payload["network"])
+
+        ok, error, wallet_tx = WalletService.debit_user(
+            user=user,
+            amount=amount,
+            note=f"Airtime {network} {phone}",
+            reference=ref
+        )
+
+        if not ok:
+            return {"success": False, "message": error}
+
+        tx = VTUTransaction.objects.create(
+            user=user,
+            reference=ref,
+            service="airtime",
+            network=network,
+            phone=phone,
+            amount=amount,
+            status="pending"
+        )
+
+        outcome, data = _call_provider(VTU_AIRTIME_URL, payload)
+        tx.response = data
+        logger.info("Airtime ref=%s outcome=%s http=%s code=%s", ref, outcome, data.get("http_status"), data.get("code"))
+
+        if outcome == "success":
+            tx.status = "success"
+            tx.save(update_fields=["status", "response"])
+            WalletService.mark_success(wallet_tx)
+            return {"success": True, "message": extract_message(data)}
+
+        if outcome == "pending":
+            # Unclear result (e.g. slow reply). The order may well have been delivered, so do NOT refund.
+            tx.save(update_fields=["response"])
+            return {"success": False, "pending": True, "message": PENDING_MESSAGE}
+
+        # Refund
+        WalletService.mark_failed(wallet_tx)
+        WalletService.credit_user(
+            user=user,
+            amount=amount,
+            note=f"Refund - Airtime {network} Failed",
+            reference=ref
+        )
+
+        tx.status = "failed"
+        tx.save(update_fields=["status", "response"])
+
+        return {"success": False, "message": "Airtime transaction failed. Wallet refunded." + _provider_reason(data)}
 
 
     @staticmethod
@@ -372,27 +457,20 @@ class VTUService:
             status="pending"
         )
 
-        try:
-            response = requests.post(
-                VTU_DATA_URL,
-                json=payload,
-                headers=HEADERS,
-                timeout=30
-            )
+        outcome, data = _call_provider(VTU_DATA_URL, payload)
+        tx.response = data
+        logger.info("Data ref=%s outcome=%s http=%s code=%s", ref, outcome, data.get("http_status"), data.get("code"))
 
-            data = response.json()
-            tx.response = data
-            logger.info("Data response ref=%s code=%s", ref, data.get("code"))
+        if outcome == "success":
+            tx.status = "success"
+            tx.save(update_fields=["status", "response"])
+            WalletService.mark_success(wallet_tx)
+            return {"success": True, "message": extract_message(data)}
 
-            if response.status_code == 200 and str(data.get("code")) == "101":
-                tx.status = "success"
-                tx.save(update_fields=["status", "response"])
-                WalletService.mark_success(wallet_tx)
-                return {"success": True, "message": extract_message(data)}
-
-        except (requests.exceptions.RequestException, ValueError) as e:
-            tx.response = {"error": str(e)}
-            logger.warning("Data provider error ref=%s: %s", ref, e)
+        if outcome == "pending":
+            # Unclear result (e.g. slow reply). The order may well have been delivered, so do NOT refund.
+            tx.save(update_fields=["response"])
+            return {"success": False, "pending": True, "message": PENDING_MESSAGE}
 
         # Refund
         WalletService.mark_failed(wallet_tx)
@@ -406,7 +484,7 @@ class VTUService:
         tx.status = "failed"
         tx.save(update_fields=["status", "response"])
 
-        return {"success": False, "message": "Data transaction failed. Wallet refunded."}
+        return {"success": False, "message": "Data transaction failed. Wallet refunded." + _provider_reason(data)}
 
 
 #-+-+-+-+-+-+-+-
@@ -550,11 +628,24 @@ def _send_to_provider(voucher, phone):
     logger.info("Voucher redeem request ref=%s url=%s network=%s plan=%s phone=%s", payload["ref"], VTU_DATA_URL,
                 payload["networkId"], payload["DataPlan"], phone)
     try:
-        response = requests.post(VTU_DATA_URL, json=payload, headers=HEADERS, timeout=(10, 30))
+        response = requests.post(VTU_DATA_URL, json=payload, headers=HEADERS, timeout=PROVIDER_TIMEOUT)
     except requests.RequestException as exc:
         logger.warning("Voucher redeem ref=%s provider unreachable: %s", payload["ref"], exc)
         return ("failed" if _request_never_sent(exc) else "review"), {"error": str(exc)}
     logger.info("Voucher redeem ref=%s HTTP %s body=%s", payload["ref"], response.status_code, (response.text or "")[:500])
+    try:
+        result = response.json()
+    except ValueError:
+        return "review", {"http_status": response.status_code, "raw_response": response.text[:1000]}
+    if not isinstance(result, dict):
+        return "review", {"http_status": response.status_code, "raw_response": str(result)[:1000]}
+    result = {**result, "http_status": response.status_code}
+    if response.status_code == 200 and str(result.get("code")) == "101":
+        return "success", result
+    if "code" in result and response.status_code < 500:
+        return "failed", result
+    return "review", result
+
 
 def _provider_reason(result):
     """Short, safe reason from the provider reply, appended to the 'not delivered' message so failures are diagnosable."""
